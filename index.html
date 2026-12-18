@@ -976,12 +976,26 @@ async function renderExportPage(pn){
   }
   return canvas;
 }
-// zoom della pianta attorno al punto: ritaglio ad alta risoluzione con i punti vicini numerati
+// zoom della pianta attorno al punto (ritaglio ad alta risoluzione con i punti vicini numerati).
+// I pin hanno la stessa dimensione reale (in punti PDF) che hanno sulla tavola intera:
+// il raggio di 22px usato nell'export della tavola viene convertito in punti con la stessa scala di adattamento.
 const ZOOM_FRAC=0.3, ZOOM_RATIO=0.75;
-async function renderPinZoom(p){
+// quanto più piccoli (in punti PDF, sul diametro) devono essere i pin dello zoom rispetto alla tavola intera
+const ZOOM_PIN_SMALLER_PT=5;
+async function renderPinZoom(p,zwPt,fitW,fitH){
   const page=await pdf.getPage(p.page);
+  const b1=page.getViewport({scale:1});
+  // scala e adattamento usati da renderExportPage + buildReport per la tavola intera
+  const fs=Math.min(2,4000/Math.max(b1.width,b1.height));
+  const fullRatio=Math.min(fitW/(b1.width*fs),fitH/(b1.height*fs)); // px canvas -> punti PDF
   const vp=page.getViewport({scale:3});
   const cw=Math.round(vp.width*ZOOM_FRAC), ch=Math.round(cw*ZOOM_RATIO);
+  const k=cw/zwPt;                 // pixel del canvas zoom per punto PDF
+  const pinRpt=22*fullRatio-ZOOM_PIN_SMALLER_PT/2; // raggio pin in punti PDF (diametro = tavola intera - ZOOM_PIN_SMALLER_PT)
+  const shrink=pinRpt/(22*fullRatio);              // fattore di riduzione applicato anche a numero e bordo
+  const pinR=pinRpt*k;                             // raggio in pixel del canvas zoom
+  const pinFont=Math.round(22*1.1)*fullRatio*shrink*k;
+  const pinLine=4*fullRatio*shrink*k;
   const cx=p.x*vp.width, cy=p.y*vp.height;
   const sx=Math.min(Math.max(cx-cw/2,0),vp.width-cw);
   const sy=Math.min(Math.max(cy-ch/2,0),vp.height-ch);
@@ -993,12 +1007,12 @@ async function renderPinZoom(p){
   for(const q of project.pins){
     if(q.page!==p.page)continue;
     const px=q.x*vp.width-sx, py=q.y*vp.height-sy;
-    const cur=q.id===p.id, r=cur?18:12;
-    if(px<-r||py<-r||px>cw+r||py>ch+r)continue;
-    ctx.beginPath(); ctx.arc(px,py,r,0,Math.PI*2);
+    if(px<-pinR||py<-pinR||px>cw+pinR||py>ch+pinR)continue;
+    const cur=q.id===p.id;
+    ctx.beginPath(); ctx.arc(px,py,pinR,0,Math.PI*2);
     ctx.fillStyle=statusOf(q).color; ctx.fill();
-    ctx.lineWidth=cur?4:2; ctx.strokeStyle=cur?'#fbbf24':'#ffffff'; ctx.stroke();
-    ctx.fillStyle='#ffffff'; ctx.font='bold '+Math.round(r*1.1)+'px sans-serif';
+    ctx.lineWidth=cur?pinLine*1.5:pinLine; ctx.strokeStyle=cur?'#fbbf24':'#ffffff'; ctx.stroke();
+    ctx.fillStyle='#ffffff'; ctx.font='bold '+Math.round(pinFont)+'px sans-serif';
     ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(String(q.n),px,py+1);
   }
@@ -1046,9 +1060,9 @@ async function buildReport(onProgress){
     const lines=out.splitTextToSize(p.note||'(nessuna nota)', pageW-80);
     out.text(lines, 40, 88);
     const photoTop=88+lines.length*14+15;
-    // zoom della pianta a sinistra, foto a destra: così si vede subito dove si trova il punto
+    // zoom della pianta a sinistra, foto a destra: si vede subito dove si trova il punto
     const zw=(pageW-80)*0.55, zh=zw*ZOOM_RATIO;
-    const zoom=await renderPinZoom(p);
+    const zoom=await renderPinZoom(p,zw,pageW-margin*2,pageH-margin*2);
     out.addImage(zoom.toDataURL('image/jpeg',0.85),'JPEG',40,photoTop,zw,zh);
     zoom.width=zoom.height=0;
     out.setFontSize(9); out.setTextColor(107,114,128);
