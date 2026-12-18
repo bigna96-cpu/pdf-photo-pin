@@ -981,7 +981,7 @@ async function renderExportPage(pn){
 // il raggio di 22px usato nell'export della tavola viene convertito in punti con la stessa scala di adattamento.
 const ZOOM_FRAC=0.3, ZOOM_RATIO=0.75;
 // quanto più piccoli (in punti PDF, sul diametro) devono essere i pin dello zoom rispetto alla tavola intera
-const ZOOM_PIN_SMALLER_PT=5;
+const ZOOM_PIN_SMALLER_PT=0;
 async function renderPinZoom(p,zwPt,fitW,fitH){
   const page=await pdf.getPage(p.page);
   const b1=page.getViewport({scale:1});
@@ -1011,7 +1011,7 @@ async function renderPinZoom(p,zwPt,fitW,fitH){
     const cur=q.id===p.id;
     ctx.beginPath(); ctx.arc(px,py,pinR,0,Math.PI*2);
     ctx.fillStyle=statusOf(q).color; ctx.fill();
-    ctx.lineWidth=cur?pinLine*1.5:pinLine; ctx.strokeStyle=cur?'#fbbf24':'#ffffff'; ctx.stroke();
+    ctx.lineWidth=cur?pinLine*3:pinLine; ctx.strokeStyle=cur?'#2563eb':'#ffffff'; ctx.stroke();
     ctx.fillStyle='#ffffff'; ctx.font='bold '+Math.round(pinFont)+'px sans-serif';
     ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText(String(q.n),px,py+1);
