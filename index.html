@@ -233,7 +233,8 @@ const STATUS={
   todo:{label:'Da verificare',color:'#dc2626'},
   progress:{label:'In corso',color:'#f59e0b'},
   done:{label:'Risolto',color:'#16a34a'},
-  info:{label:'Info',color:'#2563eb'}
+  info:{label:'Info',color:'#2563eb'},
+  ei:{label:'Attraversamento EI',color:'#ea580c'}
 };
 const statusOf=p=>STATUS[p&&p.status]||STATUS.todo;
 
@@ -1055,7 +1056,7 @@ async function buildReport(onProgress){
     out.setFontSize(16);
     out.text('Punto '+p.n+' — Pagina '+p.page, 40, 50);
     out.setFontSize(10);
-    out.text('Stato: '+statusOf(p).label, 40, 66);
+    out.text(statusOf(p).label, 40, 66);
     out.setFontSize(11);
     const lines=out.splitTextToSize(p.note||'(nessuna nota)', pageW-80);
     out.text(lines, 40, 88);
